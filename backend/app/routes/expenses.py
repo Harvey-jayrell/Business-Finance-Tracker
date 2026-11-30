@@ -6,6 +6,7 @@ from app.models.user import User
 from app.extensions import bcrypt
 from flask_jwt_extended import jwt_required, get_jwt
 from datetime import datetime
+from datetime import date
 
 
 expense_bp = Blueprint("expense",__name__)
@@ -27,8 +28,11 @@ def create_expense():
     if not title or not amount or not expense_date or not category_id:
         return jsonify({"error": "title, amount, expense_date and category_id is required"}),400
     if amount <= 0:
-        return jsonify({"error":"the amount can't be valued as 0 or negative"}), 400    
-
+        return jsonify({"error":"the amount can't be valued as 0 or negative"}), 400
+    try:
+        expense_date = date.fromisoformat(expense_date)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Expense date must be YYYY-MM-DD"}), 400
     expense = Expense(
         user_id = user_id,
         title = title,
@@ -108,7 +112,7 @@ def edit_expense(expense_id):
             return jsonify({"error": "Title must be a JSON string"}), 400
         if not data["title"].strip():
             return jsonify({"error": "Title must not be blank"}), 400
-        
+
     patchable_fields = ["title", "amount", "expense_date", "notes", "category_id"]
     for field in patchable_fields:
         if field in data:
@@ -147,7 +151,7 @@ def delete_expense(expense_id):
 
         if password is None:
             return jsonify({"error": "Password required"}), 400
-        
+
         if not isinstance(password, str):
             return jsonify({"error": "Password must be a string"}), 400
 
